@@ -4,17 +4,11 @@ A Python tool for inspecting and analyzing Google Tag Manager (GTM) implementati
 
 ## Features
 
-- Fetch and analyze GTM container data
-- Inspect GTM tags, triggers, and variables
-- Validate tag implementations
-- Track changes and modifications in GTM setup
-- Export analysis results
+- Secure authentication using Google Service Account
 
 ## Prerequisites
 
-- Python 3.6 or higher
-- Google Cloud Project with GTM API enabled
-- OAuth 2.0 credentials for Google API access
+- Service Account credentials with access to Google Drive and Docs APIs
 
 ## Installation
 
@@ -29,19 +23,33 @@ cd taginspector
 pip install -r requirements.txt
 ```
 
-3. Set up Google OAuth credentials:
+3. Set up Google Service Account:
    - Go to [Google Cloud Console](https://console.cloud.google.com)
    - Enable the GTM API
-   - Create OAuth 2.0 credentials
-   - Download the credentials and save them securely
-   - On first run, you'll be prompted to authenticate
+   - Create a Service Account
+   - Download the JSON key file
+   - Add the service account credentials to your Streamlit secrets
+   - Share the Google Drive folder with the service account email
 
+4. Configure Streamlit secrets:
+   Create `.streamlit/secrets.toml` with:
+   ```toml
+   [openai]
+   api_key = "your-openai-api-key"
+
+   [supabase]
+   url = "your-supabase-url"
+   key = "your-supabase-key"
+
+   [google]
+   template_document_id = "your-template-doc-id"
+   target_folder_id = "your-target-folder-id"
+   service_account_info = { type = "service_account", project_id = "your-project-id", ... }
+   ```
 ## Usage
 
 Run the script with your GTM container ID:
-
-```bash
-python gtag.py
+- Store service account key securely
 ```
 
 The tool will:

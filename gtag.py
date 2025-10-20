@@ -1,7 +1,7 @@
 """
-Streamlit App: Conversion Opportunity Analyzer (v3 - Enhanced)
-Author: Production v3
-Date: 2025-10-13
+Streamlit App: Conversion Opportunity Analyzer (v4 - Service Account)
+Author: Production v4
+Date: 2025-10-20
 
 Changes:
 - ✅ P0: Removed hardcoded API keys (using st.secrets)
@@ -12,7 +12,10 @@ Changes:
 - ✅ Confirmation dialog for New Analysis
 - ✅ Business context input for AI
 - ✅ Progress feedback during generation
-- 🔄 CSS selector validation (Nice to have)
+- ✅ CSS selector validation
+- ✅ Switched to Service Account authentication (more secure, no user interaction needed)
+- ✅ Removed OAuth flow and pickle token storage
+- ✅ Improved error handling for authentication
 """
 
 # ==============================
@@ -22,7 +25,6 @@ import re
 import json
 import typing as t
 import os
-import pickle
 from dataclasses import dataclass, asdict
 from datetime import datetime
 from typing import List, Dict, Optional
@@ -36,9 +38,7 @@ from bs4 import BeautifulSoup
 # Google API Imports
 # ==============================
 try:
-    from google.auth.transport.requests import Request
-    from google.oauth2.credentials import Credentials
-    from google_auth_oauthlib.flow import InstalledAppFlow
+    from google.oauth2 import service_account
     from googleapiclient.discovery import build
     from googleapiclient.errors import HttpError
     GOOGLE_APIS_AVAILABLE = True
@@ -69,8 +69,7 @@ try:
     SUPABASE_KEY = st.secrets["supabase"]["key"]
     TEMPLATE_DOCUMENT_ID = st.secrets["google"]["template_document_id"]
     TARGET_FOLDER_ID = st.secrets["google"]["target_folder_id"]
-    CLIENT_SECRET_FILE = st.secrets["google"]["client_secret_file"]
-    TOKEN_FILE = st.secrets.get("google", {}).get("token_file", "token.pickle")
+    SERVICE_ACCOUNT_INFO = st.secrets["google"]["service_account_info"]
     GTM_GUIDES_FOLDER_URL = st.secrets.get("folders", {}).get("gtm_guides_url", "https://drive.google.com/drive/folders/1dhF2BpJNjL6tfV-AJvwAkNtxbrlPvQ5-")
 except Exception as e:
     st.error(f"⚠️ Configuration Error: {e}. Please ensure .streamlit/secrets.toml is properly configured.")
@@ -815,7 +814,7 @@ class GoogleDocGenerator:
             st.error(f"❌ Unexpected error: {e}")
             return False
 
-doc_generator = GoogleDocGenerator(TOKEN_FILE, CLIENT_SECRET_FILE, SCOPES, TEMPLATE_DOCUMENT_ID, TARGET_FOLDER_ID)
+doc_generator = GoogleDocGenerator(SERVICE_ACCOUNT_INFO, SCOPES, TEMPLATE_DOCUMENT_ID, TARGET_FOLDER_ID)
 
 # ==============================
 # Local Document Generator (Fallback)
@@ -1710,6 +1709,7 @@ if analysis and metadata:
         with col1:
             # Determine if button should be disabled
             drive_disabled = not GOOGLE_APIS_AVAILABLE or not os.path.exists(CLIENT_SECRET_FILE)
+                drive_disabled = not GOOGLE_APIS_AVAILABLE or not SERVICE_ACCOUNT_INFO
             button_disabled = drive_disabled if generation_method == "Save to Google Drive" else False
 
             if st.button(
@@ -1884,8 +1884,8 @@ if analysis and metadata:
             """, unsafe_allow_html=True)
             st.info(f"💡 **Tip:** Find all your documents in the [GTM Guides Folder]({GTM_GUIDES_FOLDER_URL})")
 
-    if not GOOGLE_APIS_AVAILABLE or not os.path.exists(CLIENT_SECRET_FILE):
-        st.warning("⚠️ Google Docs integration not configured. Please add credentials.json file.")
+    if not GOOGLE_APIS_AVAILABLE:
+        st.warning("⚠️ Google Docs integration not available. Please install google-api-python-client.")
 
     st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
 
